@@ -284,7 +284,7 @@ All API requests should include:
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please follow these steps:
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, issue reporting, and pull request guidance. Please follow these steps:
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
@@ -296,7 +296,7 @@ Contributions are welcome! Please follow these steps:
 
 ## 📝 License
 
-This project is licensed under the ISC License - see the LICENSE file for details.
+This project is licensed under the [ISC License](LICENSE).
 
 ---
 
