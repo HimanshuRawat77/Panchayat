@@ -80,8 +80,8 @@ A full-stack web application built with modern technologies for efficient manage
 
 Before you begin, ensure you have the following installed:
 
-- **Node.js** (v16 or higher) - [Download](https://nodejs.org/)
-- **npm** (v7 or higher) - Comes with Node.js
+- **Node.js** 22.12+ (22.x or newer supported LTS recommended) - [Download](https://nodejs.org/). See [Vite 8's Node.js requirements](https://vite.dev/blog/announcing-vite8.html#node-js-support).
+- **npm** - Use the version bundled with the chosen Node.js LTS release.
 - **MongoDB** - [Download](https://www.mongodb.com/try/download/community) or use MongoDB Atlas (cloud)
 - **Git** - [Download](https://git-scm.com/)
 
@@ -126,54 +126,35 @@ cd Panchayat
 
 ```bash
 cd Server
-npm install
+npm ci
 ```
 
 ### 3. Install Frontend Dependencies
 
 ```bash
 cd ../Client
-npm install
+npm ci
 ```
 
 ---
 
 ## 🔐 Configuration
 
-### Backend Environment Setup
+### Environment files
 
-1. Navigate to the Server directory:
+From the repository root, copy the checked-in templates:
 
-   ```bash
-   cd Server
-   ```
+```bash
+cp Server/.env.example Server/.env
+cp Client/.env.example Client/.env
+```
 
-2. Create a `.env` file in the Server directory:
+On Windows, use `copy` in Command Prompt or `Copy-Item` in PowerShell.
 
-   ```bash
-   touch .env
-   ```
-
-3. Add the following environment variables to `.env`:
-
-   ```env
-   # Database
-   MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database_name
-   # or for local MongoDB:
-   # MONGODB_URI=mongodb://localhost:27017/panchayat
-
-   # JWT Secret
-   JWT_SECRET=your_jwt_secret_key_here
-
-   # Port
-   PORT=5000
-
-   # OpenAI API Key
-   OPENAI_API_KEY=your_openai_api_key_here
-
-   # CORS Origin
-   CORS_ORIGIN=http://localhost:5173
-   ```
+- In `Server/.env`, keep or change `MONGO_URI` to your local MongoDB connection string. Use **`MONGO_URI`**, not `MONGODB_URI`: the database configuration reads the former.
+- Generate a local JWT secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and paste the output into `JWT_SECRET`. Do not commit the secret or either `.env` file.
+- The backend defaults to port 5000. Set `VITE_API_BASE_URL=http://localhost:5000/api` in `Client/.env`; otherwise the frontend's default points to port 5005.
+- Redis, OpenAI, Pinecone, and Razorpay can be configured as needed for their respective features. Use your own development credentials, never production secrets.
 
 ### MongoDB Setup
 
@@ -193,7 +174,7 @@ brew services start mongodb-community
 1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
 2. Create a free account
 3. Create a cluster
-4. Get your connection string and add it to `.env`
+4. Get your connection string and assign it to `MONGO_URI` in `Server/.env`
 
 ### OpenAI API Key
 
@@ -225,6 +206,17 @@ npm run dev
 ```
 
 The frontend will start on `http://localhost:5173`
+
+### Check the backend
+
+From a terminal, confirm that the API is running:
+
+```bash
+curl -i http://localhost:5000/
+curl -i http://localhost:5000/api/health
+```
+
+The health endpoint reports MongoDB and Redis connection states. It returns HTTP 200 when both services are connected; if either is unavailable it returns HTTP 503 with the service status. Redis being unavailable can produce a degraded status even when the API's non-Redis-backed features are usable. If MongoDB fails to connect at startup, first check `MONGO_URI` and whether MongoDB is running.
 
 ### Access the Application
 
