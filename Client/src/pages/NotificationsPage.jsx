@@ -7,58 +7,64 @@ import { getAuthToken, getAuthUser } from '../utils/authStorage';
 const NotificationsPage = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchNotifications();
   }, []);
 
   async function fetchNotifications() {
+    setError('');
     try {
       const token = getAuthToken();
       const response = await fetch(`${API_BASE_URL}/notifications`, {
         headers: { ...(token && { Authorization: `Bearer ${token}` }) }
       });
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data);
-      }
+      if (!response.ok) throw new Error('Failed to fetch notifications');
+      const data = await response.json();
+      setNotifications(data);
     } catch (error) {
       console.error('Failed to fetch notifications', error);
+      setError('Failed to fetch notifications. Please try again.');
     } finally {
       setLoading(false);
     }
   }
 
   const markAsRead = async (id) => {
+    setError('');
     try {
       const token = getAuthToken();
-      await fetch(`${API_BASE_URL}/notifications/${id}/read`, {
+      const response = await fetch(`${API_BASE_URL}/notifications/${id}/read`, {
         method: 'PUT',
         headers: { ...(token && { Authorization: `Bearer ${token}` }) }
       });
-      fetchNotifications();
+      if (!response.ok) throw new Error('Failed to mark notification as read');
+      await fetchNotifications();
     } catch (error) {
       console.error('Failed to mark as read', error);
+      setError('Failed to mark notification as read. Please try again.');
     }
   };
 
   const markAllAsRead = async () => {
+    setError('');
     try {
       const token = getAuthToken();
-      await fetch(`${API_BASE_URL}/notifications/read-all`, {
+      const response = await fetch(`${API_BASE_URL}/notifications/read-all`, {
         method: 'PUT',
         headers: { ...(token && { Authorization: `Bearer ${token}` }) }
       });
-      fetchNotifications();
+      if (!response.ok) throw new Error('Failed to mark all notifications as read');
+      await fetchNotifications();
     } catch (error) {
       console.error('Failed to mark all as read', error);
+      setError('Failed to mark all notifications as read. Please try again.');
     }
   };
 
-  // Assume user ID is available or we just use a generic 'read' status if readBy includes the user.
-  // For this mock, we will just consider them unread if the user ID is not in readBy.
-  // We'll simulate getting userId from token or localStorage. Let's assume a generic unread state for now.
-  const userId = getAuthUser()?._id || 'mockId'; // Replace with actual user ID logic
+  const user = getAuthUser();
+  const userId = user?.id || user?._id;
 
   return (
     <div className="min-h-screen bg-[#151210] font-sans text-[#F5F1EA]">
@@ -82,11 +88,17 @@ const NotificationsPage = () => {
           </button>
         </div>
 
+        {error && (
+          <div role="alert" className="mb-4 rounded-lg border border-rose-400/40 bg-rose-500/10 p-4 text-rose-200">
+            {error}
+          </div>
+        )}
+
         {loading ? (
           <div className="flex justify-center items-center py-20">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C8A45D]"></div>
           </div>
-        ) : notifications.length === 0 ? (
+        ) : notifications.length === 0 && error ? null : notifications.length === 0 ? (
           <div className="bg-[#221C18] rounded-2xl p-16 text-center border border-[#6B4F3A]/30">
             <Bell className="mx-auto text-[#6B4F3A] mb-4 h-16 w-16" />
             <h3 className="text-2xl font-semibold text-[#F5F1EA] mb-2">You're all caught up!</h3>
@@ -95,7 +107,7 @@ const NotificationsPage = () => {
         ) : (
           <div className="space-y-4">
             {notifications.map((notif) => {
-              const isRead = notif.readBy && notif.readBy.includes(userId);
+              const isRead = Boolean(userId && notif.readBy?.includes(userId));
               return (
                 <div 
                   key={notif._id} 
