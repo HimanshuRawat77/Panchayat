@@ -16,17 +16,16 @@ export const getNotifications = async (req, res) => {
 export const markAsRead = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user?._id; // Assuming user id from auth middleware
+    const userId = req.user?.id; // Same claim used by the login token
     
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const notification = await Notification.findOne({ _id: id, societyId: req.user.societyId });
+    const notification = await Notification.findOneAndUpdate(
+      { _id: id, societyId: req.user.societyId },
+      { $addToSet: { readBy: userId } },
+      { new: true }
+    );
     if (!notification) return res.status(404).json({ message: "Notification not found" });
-
-    if (!notification.readBy.includes(userId)) {
-      notification.readBy.push(userId);
-      await notification.save();
-    }
 
     res.json(notification);
   } catch (error) {
@@ -37,7 +36,7 @@ export const markAsRead = async (req, res) => {
 // Mark all as read
 export const markAllAsRead = async (req, res) => {
   try {
-    const userId = req.user?._id;
+    const userId = req.user?.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
     // Update all notifications where readBy does not include this user
